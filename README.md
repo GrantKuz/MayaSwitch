@@ -42,8 +42,14 @@ If several listed apps are running, the one in the foreground takes priority. Wh
 - Rules match executable names regardless of case or folder. If a launcher stays open after a game exits, select the game executable itself.
 - The `VALORANT.exe` rule also covers `VALORANT-Win64-Shipping.exe`. Steam and Riot Client alone do not trigger the default rules.
 - Maya Switch changes only the polling rate in the active mouse profile, then reads it back. The display shows the confirmed setting. It does not measure USB traffic.
-- If the mouse is asleep, move it and use **Check** to check and apply the current rule.
+- If the mouse is asleep, move it to resume automatic checks.
 - An empty list keeps the mouse at 500 Hz. To adjust the rate manually in Aurora, turn off **Automatic switching**. Pausing keeps the current rate until you resume or restart Maya Switch.
+
+## Live polling rate test
+
+Click **Check** or choose **Polling rate test** from the tray. Keep the test in the foreground and move the mouse quickly in wide circles. The live reading counts Maya X movement reports received through Windows Raw Input over roughly half a second. Slow movement, pauses and Windows scheduling can lower the reading. At rest it drops to zero. This measures delivered movement reports, not the USB bus clock.
+
+Compare the reading with the configured rate. **Reset** clears the peak and graph. **Back** or Escape stops the test. The test does not write a rate to the mouse. Normal switching rules still apply.
 
 ## Tray controls
 

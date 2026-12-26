@@ -81,6 +81,26 @@ int WINAPI wWinMain(HINSTANCE h,HINSTANCE prev,PWSTR args,int show){
     VERIFY(same(messages[OK_RATE],L"Polling rate confirmed")&&same(UI_EXIT,L"Exit"));
 #endif
     image(L"initial.bmp");
+    Meter simulated={.freq=1000000};
+    for(int i=1;i<=5;i++){
+        simulated.count+=800;
+        sampleMeter(&simulated,i*100000);
+        VERIFY(simulated.live==8000);
+    }
+    VERIFY(simulated.peak==8000);
+    for(int i=6;i<=10;i++)sampleMeter(&simulated,i*100000);
+    VERIFY(simulated.live==0&&simulated.peak==8000);
+    simulated.count+=253;
+    sampleMeter(&simulated,1100000);
+    VERIFY(simulated.live==506);
+    SendMessageW(panel,WM_COMMAND,CHECK_NOW,0);
+    VERIFY(testing);
+    meter=simulated;
+    image(L"meter.bmp");
+    SendMessageW(panel,WM_COMMAND,HIDE,0);
+    VERIFY(testing&&meter.count==0&&meter.peak==0);
+    SendMessageW(panel,WM_COMMAND,CHECK_NOW,0);
+    VERIFY(!testing);
     chooseHz(2000);selectRule(1);
     VERIFY(menuMatches(2000)&&ruleHz(&apps,0)==2000&&ruleHz(&apps,1)==2000);
     SendMessageW(panel,WM_COMMAND,PER_APP,0);

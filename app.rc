@@ -15,8 +15,8 @@ LANGUAGE 9,1
 #define LANG_ID 0x0409
 #endif
 1 VERSIONINFO
-FILEVERSION 2,2,0,0
-PRODUCTVERSION 2,2,0,0
+FILEVERSION 2,3,0,0
+PRODUCTVERSION 2,3,0,0
 FILEOS 0x40004
 FILETYPE 1
 BEGIN
@@ -25,9 +25,9 @@ BEGIN
   BLOCK VERSION_BLOCK
   BEGIN
    VALUE "FileDescription",PRODUCT_LABEL
-   VALUE "FileVersion","2.2.0.0"
+   VALUE "FileVersion","2.3.0.0"
    VALUE "ProductName","Maya Switch"
-   VALUE "ProductVersion","2.2.0.0"
+   VALUE "ProductVersion","2.3.0.0"
    VALUE "OriginalFilename","MayaSwitch.exe"
   END
  END

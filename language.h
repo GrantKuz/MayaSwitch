@@ -53,7 +53,7 @@
 #define UI_HIDE               MAYA_TEXT(L"Hide to tray", L"Скрыть в трей")
 #define UI_TIP                MAYA_TEXT(L"Maya Switch · %.85ls · %d Hz", L"Maya Switch · %.85ls · %d Гц")
 #define UI_SETTINGS           MAYA_TEXT(L"Settings and apps", L"Настройки и приложения")
-#define UI_CHECK_RATE         MAYA_TEXT(L"Check polling rate", L"Проверить частоту")
+#define UI_CHECK_RATE         MAYA_TEXT(L"Polling rate test", L"Тест частоты опроса")
 #define UI_EXIT               MAYA_TEXT(L"Exit", L"Выход")
 #define UI_STARTUP_ERROR      MAYA_TEXT(L"Could not change the startup setting.", L"Не удалось изменить автозапуск.")
 #define UI_STATUS             MAYA_TEXT(L"%d Hz | Profile %u | %ls", L"%d Гц | Профиль %u | %ls")

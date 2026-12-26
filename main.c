@@ -49,10 +49,10 @@ static bool startupExists(bool change){
     if(err!=ERROR_FILE_NOT_FOUND&&err!=ERROR_PATH_NOT_FOUND)return false;
     return RegSetKeyValueW(HKEY_CURRENT_USER,runKey,L"MayaSwitch",REG_SZ,cmd,(DWORD)(wcslen(cmd)+1)*2)==ERROR_SUCCESS;
 }
-static void openPanel(void){
+static void openPanel(bool test){
     HWND w=FindWindowW(PANELCLASS,NULL);
-    if(w){ShowWindowAsync(w,SW_RESTORE);SetForegroundWindow(w);return;}
-    WCHAR cmd[2140];swprintf(cmd,COUNT(cmd),L"\"%ls\" --panel",currentExe);
+    if(w){ShowWindowAsync(w,SW_RESTORE);SetForegroundWindow(w);if(test)PostMessageW(w,CHECK_NOW,0,0);return;}
+    WCHAR cmd[2140];swprintf(cmd,COUNT(cmd),L"\"%ls\" %ls",currentExe,test?L"--test":L"--panel");
     PROCESS_INFORMATION process={0};STARTUPINFOW si={.cb=sizeof(si)};
     if(CreateProcessW(currentExe,cmd,NULL,NULL,FALSE,0,NULL,NULL,&si,&process)){
         CloseHandle(process.hThread);CloseHandle(process.hProcess);
@@ -138,7 +138,7 @@ static void tick(bool force){
 static void trayMenu(void){
     HMENU menu=CreatePopupMenu();
     AppendMenuW(menu,MF_STRING,OPEN,UI_SETTINGS);
-    AppendMenuW(menu,MF_STRING|(paused?MF_GRAYED:0),CHECK_NOW,UI_CHECK_RATE);
+    AppendMenuW(menu,MF_STRING,CHECK_NOW,UI_CHECK_RATE);
     AppendMenuW(menu,MF_SEPARATOR,0,NULL);
     AppendMenuW(menu,MF_STRING|(!paused?MF_CHECKED:0),TOGGLE,UI_AUTOMATIC);
     AppendMenuW(menu,MF_STRING|(startupExists(false)?MF_CHECKED:0),STARTUP,UI_STARTUP);
@@ -155,7 +155,7 @@ static LRESULT CALLBACK trayProc(HWND w,UINT msg,WPARAM wp,LPARAM lp){
     if(taskbar&&msg==taskbar){publish(true);return 0;}
     switch(msg){
     case TRAY_ICON:
-        if(lp==WM_LBUTTONUP)openPanel();
+        if(lp==WM_LBUTTONUP)openPanel(false);
         if(lp==WM_RBUTTONUP)trayMenu();
         return 0;
     case WM_TIMER:
@@ -168,10 +168,10 @@ static LRESULT CALLBACK trayProc(HWND w,UINT msg,WPARAM wp,LPARAM lp){
     case WM_POWERBROADCAST:
         if(wp==PBT_APMRESUMEAUTOMATIC&&!paused)SetTimer(w,2,1200,NULL);
         return TRUE;
-    case OPEN:openPanel();return 0;
+    case OPEN:openPanel(false);return 0;
     case RELOAD:configOK=loadList(&apps);tick(true);return 0;
     case TOGGLE:paused=!paused;tick(true);return 0;
-    case CHECK_NOW:if(!paused)tick(true);return 0;
+    case CHECK_NOW:openPanel(true);return 0;
     case STARTUP:
         if(!startupExists(true))MessageBoxW(FindWindowW(PANELCLASS,NULL),UI_STARTUP_ERROR,TITLE,MB_ICONWARNING);
         if(FindWindowW(PANELCLASS,NULL))PostMessageW(FindWindowW(PANELCLASS,NULL),CHANGED,0,0);
@@ -194,7 +194,8 @@ static LRESULT CALLBACK trayProc(HWND w,UINT msg,WPARAM wp,LPARAM lp){
 int WINAPI wWinMain(HINSTANCE h,HINSTANCE prev,PWSTR args,int show){
     instance=h;
     if(!paths())return 1;
-    bool settings=same(args,L"--panel"), silent=same(args,L"--tray");
+    bool test=same(args,L"--test");
+    bool settings=test||same(args,L"--panel"), silent=same(args,L"--tray");
     PCWSTR cls=settings?PANELCLASS:TRAYCLASS;
     HANDLE lock=CreateMutexW(NULL,FALSE,cls);
     if(!lock)return 1;
@@ -202,7 +203,7 @@ int WINAPI wWinMain(HINSTANCE h,HINSTANCE prev,PWSTR args,int show){
         HWND found=NULL;
         for(int i=0;i<20&&!found;i++){found=FindWindowW(cls,NULL);if(!found)Sleep(30);}
         if(found&&!silent){
-            if(settings){ShowWindowAsync(found,SW_RESTORE);SetForegroundWindow(found);}
+            if(settings){ShowWindowAsync(found,SW_RESTORE);SetForegroundWindow(found);if(test)PostMessageW(found,CHECK_NOW,0,0);}
             else PostMessageW(found,OPEN,0,0);
         }
         CloseHandle(lock);return 0;
@@ -213,6 +214,7 @@ int WINAPI wWinMain(HINSTANCE h,HINSTANCE prev,PWSTR args,int show){
     if(settings){
         tray=FindWindowW(TRAYCLASS,NULL);
         if(!tray||!createPanel())return 3;
+        if(test)meterPage(true);
     }else{
         taskbar=RegisterWindowMessageW(L"TaskbarCreated");
         tray=CreateWindowExW(WS_EX_TOOLWINDOW,cls,TITLE,WS_POPUP,0,0,0,0,NULL,NULL,h,NULL);
@@ -221,16 +223,16 @@ int WINAPI wWinMain(HINSTANCE h,HINSTANCE prev,PWSTR args,int show){
             GetSystemMetrics(SM_CXSMICON),GetSystemMetrics(SM_CYSMICON),LR_DEFAULTCOLOR|LR_SHARED);
         configOK=loadList(&apps);
         publish(true);
-        if(!silent)openPanel();
+        if(!silent)openPanel(false);
         tick(true);
     }
     MSG m;
     while(GetMessageW(&m,NULL,0,0)>0){
         if(settings&&m.message==WM_KEYDOWN){
-            if(m.wParam==VK_ESCAPE){SendMessageW(panel,WM_CLOSE,0,0);continue;}
+            if(m.wParam==VK_ESCAPE){if(testing)meterPage(false);else SendMessageW(panel,WM_CLOSE,0,0);continue;}
             if(m.wParam==VK_DELETE&&GetFocus()==appList){removeApp();continue;}
         }
-        if(settings&&IsDialogMessageW(panel,&m))continue;
+        if(settings&&m.message!=WM_INPUT&&IsDialogMessageW(panel,&m))continue;
         TranslateMessage(&m);DispatchMessageW(&m);
     }
     CloseHandle(lock);return 0;

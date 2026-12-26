@@ -35,7 +35,9 @@ static void label(HDC dc,PCWSTR text,RECT area,int font,COLORREF color,UINT alig
     DrawTextW(dc,text,-1,&area,DT_NOPREFIX|DT_SINGLELINE|DT_VCENTER|DT_END_ELLIPSIS|align);
     SelectObject(dc,old);
 }
+#include "meter.h"
 static void paintPanel(HDC dc){
+    if(testing){paintMeter(dc);return;}
     RECT all;GetClientRect(panel,&all);FillRect(dc,&all,backBrush);
     DrawIconEx(dc,px(24),px(20),LoadIconW(instance,MAKEINTRESOURCEW(1)),px(32),px(32),0,NULL,DI_NORMAL);
     label(dc,L"LAMZU Maya X 8K",box(68,17,245,38),3,FORE,0);
@@ -136,7 +138,6 @@ static int selectedHz(void){
 }
 static void optionButtons(void){
     EnableWindow(removeBtn,selectedRow()!=LB_ERR);
-    EnableWindow(checkBtn,!paused);
     int hz=selectedHz();
     WCHAR text[24]=UI_NO_RATE;
     if(hz)swprintf(text,COUNT(text),UI_RATE_FMT,hz);
@@ -282,7 +283,31 @@ static HWND button(int id,PCWSTR name,int x,int y,int w,int h){
 static LRESULT CALLBACK panelProc(HWND w,UINT msg,WPARAM wp,LPARAM lp){
     switch(msg){
     case WM_ERASEBKGND:return TRUE;
+    case CHECK_NOW:meterPage(true);return 0;
+    case WM_INPUT:
+        if(testing)receiveMotion((HRAWINPUT)lp);
+        break;
+    case WM_INPUT_DEVICE_CHANGE:
+        if(testing&&wp==GIDC_REMOVAL&&(HANDLE)lp==meter.mouse)resetMeter();
+        return 0;
+    case WM_TIMER:
+        if(testing&&wp==SAMPLE_TIMER){
+            LARGE_INTEGER now;QueryPerformanceCounter(&now);
+            sampleMeter(&meter,now.QuadPart);
+            RECT area=box(24,70,416,438);InvalidateRect(w,&area,FALSE);
+        }
+        return 0;
     case WM_PAINT:{
+        if(testing){
+            PAINTSTRUCT ps;HDC dc=BeginPaint(w,&ps);
+            HDC mem=CreateCompatibleDC(dc);
+            HBITMAP buf=CreateCompatibleBitmap(dc,px(WIDTH),px(HEIGHT));
+            HBITMAP prev=SelectObject(mem,buf);
+            paintMeter(mem);
+            BitBlt(dc,0,0,px(WIDTH),px(HEIGHT),mem,0,0,SRCCOPY);
+            SelectObject(mem,prev);DeleteObject(buf);DeleteDC(mem);
+            EndPaint(w,&ps);return 0;
+        }
         PAINTSTRUCT ps;HDC dc=BeginPaint(w,&ps);paintPanel(dc);EndPaint(w,&ps);return 0;
     }
     case WM_DRAWITEM:{
@@ -301,13 +326,15 @@ static LRESULT CALLBACK panelProc(HWND w,UINT msg,WPARAM wp,LPARAM lp){
         case REMOVE:removeApp();break;
         case PER_APP:setPerApp(&apps,!apps.perApp);commit(selectedRow());break;
         case PICK_HZ:pickHz();break;
-        case HIDE:case IDCANCEL:DestroyWindow(w);break;
-        case CHECK_NOW:case TOGGLE:case STARTUP:PostMessageW(tray,LOWORD(wp),0,0);break;
+        case HIDE:if(testing){resetMeter();InvalidateRect(w,NULL,FALSE);}else DestroyWindow(w);break;
+        case IDCANCEL:if(testing)meterPage(false);else DestroyWindow(w);break;
+        case CHECK_NOW:meterPage(!testing);break;
+        case TOGGLE:case STARTUP:PostMessageW(tray,LOWORD(wp),0,0);break;
         case LIST_ID:optionButtons();break;
         }
         return 0;
     case WM_SYSCOMMAND:if((wp&0xfff0)==SC_MINIMIZE){DestroyWindow(w);return 0;}break;
-    case WM_DESTROY:PostQuitMessage(0);return 0;
+    case WM_DESTROY:stopMeter();PostQuitMessage(0);return 0;
     }
     return DefWindowProcW(w,msg,wp,lp);
 }
