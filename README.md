@@ -1,74 +1,78 @@
 # Maya Switch
 
-**[Скачать MayaSwitch.exe для Windows x64](https://github.com/GrantKuz/MayaSwitch/releases/latest/download/MayaSwitch.exe)** · [Все релизы](https://github.com/GrantKuz/MayaSwitch/releases) · [English](docs/english.md)
+**[Download MayaSwitch.exe for Windows x64](https://github.com/GrantKuz/MayaSwitch/releases/latest/download/MayaSwitch.exe)** · [All releases](https://github.com/GrantKuz/MayaSwitch/releases) · [Русский](docs/russian.md)
 
-Maya Switch автоматически меняет частоту опроса беспроводной мыши **LAMZU Maya X**. Выберите общую частоту для всех приложений или назначьте каждому свою. По умолчанию действует **8000 Гц**. После закрытия последнего приложения частота возвращается к **500 Гц**.
+Maya Switch automatically changes the polling rate of your wireless **LAMZU Maya X** when you launch a game or app. It defaults to **8000 Hz** while a listed app is running and returns to **500 Hz** when the last one closes.
 
-<img src="docs/settings.png" alt="Окно Maya Switch в тестовом режиме с правилами для CS2 и VALORANT" width="418">
+**Per-app rates are available in 2.1.** The [2.0 release](https://github.com/GrantKuz/MayaSwitch/releases/tag/v2.0.0) uses a fixed 8000 Hz for every listed app. To try the new controls, [build from source](#build-and-test).
 
-## Быстрый старт
+<img src="docs/settings.png" alt="Maya Switch settings showing 8000 Hz for CS2 and 4000 Hz for VALORANT" width="418">
 
-1. Подключите **LAMZU Maya X 8K Dongle** и включите мышь. Поддерживается беспроводной приёмник с идентификатором USB `373E:001E`, интерфейс `MI_02`. Для других моделей и проводного режима эта версия не предназначена.
-2. Сохраните `MayaSwitch.exe` в постоянную папку и запустите его. Устанавливать дополнительные библиотеки или держать Aurora открытой не нужно. У EXE нет цифровой подписи. Контрольная сумма SHA-256 доступна в релизе.
-3. В списке уже есть **CS2** и **VALORANT**. Нажмите **+ Добавить .exe**, выберите приложение через **Из открытых** или перетащите один или несколько файлов `.exe` в окно.
-4. По желанию включите **Запускать при входе в Windows**. Кнопка **Скрыть в трей** закрывает интерфейс и оставляет работать только фоновый процесс.
+## Quick start
 
-Чтобы убрать правило, выделите строку и нажмите **Удалить** или клавишу Delete. Файлы программ останутся на диске.
+1. Plug in the **LAMZU Maya X 8K Dongle** and turn on the mouse. Maya Switch supports the wireless receiver with USB ID `373E:001E` and interface `MI_02`. Other models and wired mode are unsupported.
+2. Save `MayaSwitch.exe` in a permanent folder and run it. LAMZU Aurora can stay closed. The portable EXE is unsigned. Each release includes a SHA-256 checksum.
+3. **CS2** and **VALORANT** are already on the list. Drag one or more EXE files into the window, click **+ Добавить .exe** to browse, or choose **Из открытых** to pick an open app.
+4. To start Maya Switch when you sign in, enable **Запускать при входе в Windows**. Click **Скрыть в трей** to close the settings window and leave only the tray process running.
 
-## Как выбрать частоту
+The interface is in Russian. To remove a rule, select its row and press Delete or click **Удалить**. This leaves the application itself intact.
 
-Нажмите на значение справа от заголовка **Приложения**. В списке доступны **500, 1000, 2000, 4000 и 8000 Гц**.
+## Choose a polling rate
 
-- **«Частота по приложениям» выключена.** Выбранное значение действует для всего списка независимо от выделенной строки.
-- **«Частота по приложениям» включена.** Выделите приложение и выберите нужную частоту. Она появится в его строке. Повторите для других программ. Новое приложение получает общую частоту, пока вы не выберете для него другую.
+Click the dropdown to the right of **Приложения** (Applications). Choose **500, 1000, 2000, 4000 or 8000 Hz**.
 
-Настройки сохраняются сразу. Когда вы возвращаетесь к общей частоте, индивидуальные значения сохраняются для следующего включения.
-
-Если одновременно работают несколько приложений из списка, приоритет получает приложение с активным окном. Когда фокус на рабочем столе или в другой программе, используется максимальная частота из правил запущенных приложений. Сворачивание игры не считается выходом.
-
-## Как работают правила
-
-- Программа сравнивает имена процессов без учёта регистра и пути. Копии приложения с одинаковым именем учитываются вместе. Выбирайте саму игру, если её лаунчер продолжает работать после выхода.
-- Правило `VALORANT.exe` также охватывает `VALORANT-Win64-Shipping.exe`. Запуск Steam или Riot Client сам по себе не активирует стандартные правила.
-- Изменяется частота опроса активного профиля. После записи программа повторно читает настройку мыши. Число в окне показывает подтверждённое значение настройки. Фактический поток USB-пакетов приложение не измеряет.
-- Если мышь спит, подвигайте ею. Кнопка **Проверить** сверяет частоту с текущим режимом и применяет нужное значение.
-- При пустом списке остаётся 500 Гц. Для ручной настройки в Aurora выключите **Автопереключение**. Пауза сохраняет текущую частоту до возобновления работы или перезапуска.
-
-## Управление из трея
-
-Левый клик по значку открывает настройки, правый — меню. Повторный запуск EXE также открывает окно. Закрытие окна, сворачивание и Escape выгружают интерфейс. Команда **Выход** останавливает программу и сохраняет последнюю частоту мыши.
-
-| Цвет значка | Состояние |
+| Per-app switch (Частота по приложениям) | How to set the rate |
 | --- | --- |
-| Бирюзовый | 500 Гц |
-| Синий | Действует правило для приложения |
-| Жёлтый | Ожидание ответа или ошибка подключения |
-| Серый | Пауза |
+| Off | Choose one rate for the entire list. The selected row has no effect. |
+| On | Select an app, then choose its rate. Repeat for each app. New apps start at the shared rate. |
 
-## Данные и удаление
+Changes are saved immediately. Turning off per-app rates restores the shared value and keeps each individual setting for later.
 
-Программа работает локально. Она считывает имена процессов через системные функции Windows и не открывает игровые процессы для чтения их памяти.
+If several listed apps are running, the one in the foreground takes priority. When the desktop or an unlisted app has focus, Maya Switch uses the highest rate among the running listed apps. Minimizing a game keeps its rule active.
 
-| Путь | Содержимое |
+## How rules work
+
+- Rules match executable names regardless of case or folder. If a launcher stays open after a game exits, select the game executable itself.
+- The `VALORANT.exe` rule also covers `VALORANT-Win64-Shipping.exe`. Steam and Riot Client alone do not trigger the default rules.
+- Maya Switch changes only the polling rate in the active mouse profile, then reads it back. The display shows the confirmed setting. It does not measure USB traffic.
+- If the mouse is asleep, move it and use **Проверить** to check and apply the current rule.
+- An empty list keeps the mouse at 500 Hz. To adjust the rate manually in Aurora, turn off **Автопереключение**. Pausing keeps the current rate until you resume or restart Maya Switch.
+
+## Tray controls
+
+Left-click the tray icon or run the EXE again to open settings. Right-click for the menu. Closing or minimizing the window, or pressing Escape, unloads the settings process. **Выход** quits Maya Switch and leaves the mouse at its last rate.
+
+| Icon color | Status |
 | --- | --- |
-| `%LOCALAPPDATA%\MayaSwitch\rules.tsv` | Режим, общая частота и правила для приложений. Создаётся при первом изменении настроек списка. |
-| `%LOCALAPPDATA%\MayaSwitch\apps.txt` | Список из версии 2.0. Загружается, пока нет `rules.tsv`. Программа оставляет старый файл без изменений. |
-| `%LOCALAPPDATA%\MayaSwitch\status.txt` | Последнее состояние, включая название активного приложения. История не ведётся. |
-| `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` | При включённом автозапуске значение `MayaSwitch` указывает на EXE с параметром `--tray`. |
+| Mint | Desktop mode, 500 Hz |
+| Blue | An application rule is active |
+| Yellow | Waiting for the mouse or unable to connect |
+| Gray | Paused |
 
-Для удаления отключите автозапуск, выберите **Выход** в меню значка, удалите EXE и папку настроек `%LOCALAPPDATA%\MayaSwitch`.
+## Local data and removal
 
-## Сборка и тестирование
+Maya Switch reads process names through Windows APIs without opening game processes or reading their memory.
 
-Проект написан на C для Windows x64. Проверенная версия компилятора — Zig 0.13.0. Запустите PowerShell в корне репозитория.
+| Location | Contents |
+| --- | --- |
+| `%LOCALAPPDATA%\MayaSwitch\rules.tsv` | Mode, shared rate and per-app rules. Created when you first edit the list or rates. |
+| `%LOCALAPPDATA%\MayaSwitch\apps.txt` | Legacy 2.0 list. Used until `rules.tsv` exists. The original file is preserved. |
+| `%LOCALAPPDATA%\MayaSwitch\status.txt` | Latest status, including the active app name. No history is kept. |
+| `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` | When startup is enabled, the `MayaSwitch` entry runs the EXE with `--tray`. |
+
+To uninstall, disable startup, choose **Выход** from the tray menu, then delete the EXE and the `%LOCALAPPDATA%\MayaSwitch` folder.
+
+## Build and test
+
+Maya Switch is written in C for Windows x64. The build was tested with Zig 0.13.0. From the repository root, run this command in PowerShell.
 
 ```powershell
 .\Build.ps1
 ```
 
-Если Zig отсутствует в PATH, передайте путь к компилятору через `-Zig`. Сборка создаст `MayaSwitch.exe` в корне проекта. Запускайте сборку в отдельной копии проекта, если уже используете EXE из этой папки.
+If Zig is outside your PATH, pass its absolute path with `-Zig`. The build writes `MayaSwitch.exe` to the repository root. Use a separate working copy if you already run the executable from that directory.
 
-Для проверки списка приложений и отрисовки без доступа к мыши выполните следующие команды.
+To test the app list, polling rate rules and UI rendering without a connected receiver, run the following commands.
 
 ```powershell
 .\Build.ps1 -Source test.c -Target Tests
@@ -76,6 +80,6 @@ Start-Process -FilePath .\Tests.exe -Wait
 Get-Content .\tests.log
 ```
 
-Тест создаёт `tests.log`, `initial.bmp`, `individual.bmp` и `list.bmp`. Изображение выше получено из тестового окна. Список процессов читается через [NtQuerySystemInformation](https://learn.microsoft.com/en-us/windows/win32/api/winternl/nf-winternl-ntquerysysteminformation) с резервным вариантом через `CreateToolhelp32Snapshot`.
+The test produces `tests.log`, `initial.bmp`, `individual.bmp` and `list.bmp`. The screenshot above comes from the test window. Process detection uses [NtQuerySystemInformation](https://learn.microsoft.com/en-us/windows/win32/api/winternl/nf-winternl-ntquerysysteminformation) with a fallback to `CreateToolhelp32Snapshot`.
 
-Maya Switch — независимый проект. Он не связан с производителем LAMZU.
+Maya Switch is an independent project with no affiliation to LAMZU.
