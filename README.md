@@ -4,7 +4,7 @@
 
 Maya Switch automatically changes the polling rate of your wireless **LAMZU Maya X** when you launch a game or app. It defaults to **8000 Hz** while a listed app is running and returns to **500 Hz** when the last one closes.
 
-**Per-app rates are available in 2.1.** The [2.0 release](https://github.com/GrantKuz/MayaSwitch/releases/tag/v2.0.0) uses a fixed 8000 Hz for every listed app. To try the new controls, [build from source](#build-and-test).
+**New in 2.1** — [Download the Windows x64 release](https://github.com/GrantKuz/MayaSwitch/releases/tag/v2.1.0) to set a shared polling rate or choose one for each app.
 
 <img src="docs/settings.png" alt="Maya Switch settings showing 8000 Hz for CS2 and 4000 Hz for VALORANT" width="418">
 
