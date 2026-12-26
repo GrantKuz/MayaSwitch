@@ -1,0 +1,185 @@
+#pragma once
+#define LIMIT 256
+typedef struct { int count; WCHAR names[LIMIT][MAX_PATH]; } List;
+static List apps;
+static WCHAR configDir[1024], configFile[1060], currentExe[2048];
+static bool same(PCWSTR a,PCWSTR b) { return CompareStringOrdinal(a,-1,b,-1,TRUE)==CSTR_EQUAL; }
+static PCWSTR fileName(PCWSTR path){
+    PCWSTR b=wcsrchr(path,L'\\');
+    return b?b+1:path;
+}
+static bool paths(void){
+    DWORD n=GetModuleFileNameW(NULL,currentExe,COUNT(currentExe));
+    DWORD d=GetEnvironmentVariableW(L"LOCALAPPDATA",configDir,COUNT(configDir));
+    if(!n||n>=COUNT(currentExe)||!d||d+24>=COUNT(configDir))return false;
+#ifdef TEST_BUILD
+    wcscat(configDir,L"\\MayaSwitchTest");
+#else
+    wcscat(configDir,L"\\MayaSwitch");
+#endif
+    swprintf(configFile,COUNT(configFile),L"%ls\\apps.txt",configDir);
+    return true;
+}
+static int indexOf(const List *list,PCWSTR name){
+    for(int i=0;i<list->count;i++) if(same(list->names[i],name))return i;
+    return -1;
+}
+static PCWSTR canonical(PCWSTR name){
+    return same(name,L"VALORANT-Win64-Shipping.exe")?L"VALORANT.exe":name;
+}
+static bool validName(PCWSTR name){
+    size_t n=wcslen(name);
+    if(n<=4||n>=MAX_PATH||!same(name+n-4,L".exe")||wcspbrk(name,L"\\/:*?\"<>|\r\n\t"))return false;
+    return !same(name,L"MayaSwitch.exe")&&!same(name,fileName(currentExe));
+}
+static int insertName(List *list,PCWSTR name){
+    name=canonical(name);
+    if(!validName(name))return -1;
+    if(indexOf(list,name)>=0)return 0;
+    if(list->count>=LIMIT)return -2;
+    wcscpy(list->names[list->count++],name);
+    return 1;
+}
+static bool loadList(List *dest){
+    HANDLE h=CreateFileW(configFile,GENERIC_READ,FILE_SHARE_READ|FILE_SHARE_DELETE,NULL,OPEN_EXISTING,0,NULL);
+    if(h==INVALID_HANDLE_VALUE){
+        if(GetLastError()!=ERROR_FILE_NOT_FOUND&&GetLastError()!=ERROR_PATH_NOT_FOUND)return false;
+        dest->count=0;
+        insertName(dest,L"cs2.exe");insertName(dest,L"VALORANT.exe");
+        return true;
+    }
+    DWORD size=GetFileSize(h,NULL),got=0;
+    bool ok=false;
+    char *bytes=NULL;
+    WCHAR *data=NULL;
+    List *tmp=NULL;
+    if(size>4*LIMIT*(MAX_PATH+2))goto end;
+    bytes=malloc(size+1);data=malloc((size+1)*sizeof(WCHAR));tmp=malloc(sizeof(List));
+    if(!bytes||!data||!tmp||!ReadFile(h,bytes,size,&got,NULL)||got!=size||memchr(bytes,0,size))goto end;
+    int len=MultiByteToWideChar(CP_UTF8,MB_ERR_INVALID_CHARS,bytes,size,data,size);
+    if(size&&!len)goto end;
+    data[len]=0;tmp->count=0;
+    WCHAR *p=data+(*data==0xfeff);
+    while(*p){
+        WCHAR *next=wcspbrk(p,L"\r\n");
+        if(next)*next++=0;
+        if(*p&&insertName(tmp,p)<0)goto end;
+        if(!next)break;
+        p=next;
+    }
+    memcpy(dest,tmp,offsetof(List,names)+tmp->count*sizeof(tmp->names[0]));
+    ok=true;
+end:
+    free(bytes);free(data);free(tmp);CloseHandle(h);
+    return ok;
+}
+static bool saveList(const List *list){
+    CreateDirectoryW(configDir,NULL);
+    WCHAR path[1100];
+    swprintf(path,COUNT(path),L"%ls.%lu.tmp",configFile,GetCurrentProcessId());
+    HANDLE h=CreateFileW(path,GENERIC_WRITE,0,NULL,CREATE_ALWAYS,FILE_ATTRIBUTE_NORMAL,NULL);
+    if(h==INVALID_HANDLE_VALUE)return false;
+    bool ok=true;
+    for(int i=0;ok&&i<list->count;i++){
+        char bytes[MAX_PATH*4+2];
+        int n=WideCharToMultiByte(CP_UTF8,WC_ERR_INVALID_CHARS,list->names[i],-1,bytes,sizeof(bytes)-2,NULL,NULL);
+        if(n<2){ok=false;break;}
+        bytes[n-1]='\r';bytes[n]='\n';
+        DWORD wrote=0;
+        ok=WriteFile(h,bytes,n+1,&wrote,NULL)&&wrote==(DWORD)n+1;
+    }
+    CloseHandle(h);
+    if(ok)ok=MoveFileExW(path,configFile,MOVEFILE_REPLACE_EXISTING|MOVEFILE_WRITE_THROUGH);
+    if(!ok)DeleteFileW(path);
+    return ok;
+}
+
+// Newer Windows supports the basic snapshot without collecting thread timings.
+// Retain one small buffer between scans. No game handles are requested.
+typedef struct {
+    ULONG next;
+    HANDLE pid,parent;
+    ULONGLONG serial;
+    struct { USHORT bytes,capacity; PWSTR text; } image;
+} BasicEntry;
+typedef LONG (NTAPI *QueryFn)(ULONG,void*,ULONG,ULONG*);
+typedef struct { int total; bool active[LIMIT]; WCHAR description[256]; } Match;
+static bool basicDisabled=false;
+static void checkName(Match *m,PCWSTR name,int len){
+    if(len<5||len>=MAX_PATH)return;
+    const WCHAR *alias=L"VALORANT-Win64-Shipping.exe";
+    if(len==(int)wcslen(alias)&&CompareStringOrdinal(name,len,alias,-1,TRUE)==CSTR_EQUAL){
+        name=L"VALORANT.exe";len=12;
+    }
+    for(int i=0;i<apps.count;i++){
+        PCWSTR want=apps.names[i];
+        if(!m->active[i]&&len==(int)wcslen(want)&&CompareStringOrdinal(name,len,want,len,TRUE)==CSTR_EQUAL){
+            m->active[i]=true;m->total++;return;
+        }
+    }
+}
+static bool basicScan(Match *m){
+    static QueryFn query;
+    static BYTE *buffer;
+    static ULONG capacity;
+    if(!query)query=(QueryFn)GetProcAddress(GetModuleHandleW(L"ntdll.dll"),"NtQuerySystemInformation");
+    if(!query)return false;
+    ULONG used=0;
+    for(int i=0;i<4;i++){
+        LONG status=query(252,buffer,capacity,&used);
+        if(status==(LONG)0xc0000004){
+            if(used>16*1024*1024)return false;
+            ULONG needed=used+16384;
+            BYTE *b=realloc(buffer,needed);
+            if(!b)return false;
+            buffer=b;capacity=needed;continue;
+        }
+        if(status<0||used<sizeof(BasicEntry)||used>capacity)return false;
+        bool foundSelf=false;
+        for(ULONG off=0;;){
+            if(off>used-sizeof(BasicEntry))return false;
+            const BasicEntry *entry=(const BasicEntry*)(buffer+off);
+            uintptr_t pos=(uintptr_t)entry->image.text-(uintptr_t)buffer;
+            ULONG len=entry->image.bytes;
+            if(len){
+                if(pos>=used||len>used-pos||(len&1))return false;
+                if((ULONG_PTR)entry->pid==GetCurrentProcessId())foundSelf=true;
+                checkName(m,entry->image.text,len/2);
+            }
+            if(!entry->next)break;
+            if(entry->next<sizeof(BasicEntry)||entry->next>used-off)return false;
+            off+=entry->next;
+        }
+        return foundSelf;
+    }
+    return false;
+}
+static bool scan(Match *m){
+    memset(m,0,sizeof(*m));
+    if(apps.count && (basicDisabled||!basicScan(m))){
+        basicDisabled=true;
+        memset(m,0,sizeof(*m));
+        HANDLE h=CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS,0);
+        if(h==INVALID_HANDLE_VALUE)return false;
+        PROCESSENTRY32W e={.dwSize=sizeof(e)};
+        bool ok=Process32FirstW(h,&e)!=FALSE;
+        if(ok)do{checkName(m,e.szExeFile,(int)wcslen(e.szExeFile));}while(Process32NextW(h,&e));
+        ok=ok&&GetLastError()==ERROR_NO_MORE_FILES;
+        CloseHandle(h);
+        if(!ok)return false;
+    }
+    if(!m->total)wcscpy(m->description,L"Рабочий стол");
+    for(int i=0;i<apps.count;i++){
+        if(!m->active[i])continue;
+        WCHAR name[260];wcscpy(name,apps.names[i]);
+        name[wcslen(name)-4]=0;
+        if(same(name,L"cs2"))wcscpy(name,L"CS2");
+        if(wcslen(name)>60){name[59]=0x2026;name[60]=0;}
+        if(*m->description)wcscat(m->description,L" + ");
+        wcscat(m->description,name);
+        if(m->total>3){
+            swprintf(m->description+wcslen(m->description),80,L" + ещё %d",m->total-1);break;
+        }
+    }
+    return true;
+}

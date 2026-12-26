@@ -1,0 +1,16 @@
+*.exe
+*.pdb
+*.obj
+*.o
+*.lib
+*.log
+*.tmp
+*.bmp
+*.zip
+.cache-*/
+.zig-cache/
+zig-out/
+apps.txt
+status.txt
+.vscode/
+.idea/
