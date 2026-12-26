@@ -12,9 +12,9 @@
 #define SELECTED RGB(36,60,77)
 #define RED RGB(255,157,150)
 #define WIDTH 464
-#define HEIGHT 604
-enum { ADD=100, RUNNING, REMOVE, HIDE, LIST_ID };
-static HWND appList,removeBtn,checkBtn;
+#define HEIGHT 646
+enum { ADD=100, RUNNING, REMOVE, HIDE, LIST_ID, PER_APP, PICK_HZ };
+static HWND appList,removeBtn,checkBtn,rateBtn,modeBtn;
 static HFONT fonts[6];
 static HBRUSH cardBrush,backBrush;
 static int dpi=96;
@@ -23,7 +23,7 @@ static List opened;
 static Match current;
 static int px(int v){return MulDiv(v,dpi,96);}
 static RECT box(int x,int y,int w,int h){return (RECT){px(x),px(y),px(x+w),px(y+h)};}
-static COLORREF accent(void){return paused?SUB:state!=OK_RATE?GOLD:fast?BLUE:MINT;}
+static COLORREF accent(void){return paused?SUB:state!=OK_RATE?GOLD:hasApps?BLUE:MINT;}
 static void rounded(HDC dc,RECT r,int radius,COLORREF color){
     HBRUSH b=CreateSolidBrush(color);HGDIOBJ ob=SelectObject(dc,b),op=SelectObject(dc,GetStockObject(NULL_PEN));
     RoundRect(dc,r.left,r.top,r.right+1,r.bottom+1,px(radius*2),px(radius*2));
@@ -48,7 +48,8 @@ static void paintPanel(HDC dc){
     rounded(dc,box(24,70,416,116),16,CARD);
     label(dc,L"Частота опроса",box(42,80,150,22),1,SUB,0);
     label(dc,paused?L"":active,box(194,80,226,22),1,tint,DT_RIGHT);
-    PCWSTR rate=state==OK_RATE?(fast?L"8000":L"500"):L"—";
+    WCHAR rate[16]=L"—";
+    if(state==OK_RATE)swprintf(rate,COUNT(rate),L"%d",currentHz);
     RECT rr=box(40,96,157,57);
     label(dc,rate,rr,5,FORE,0);
     SIZE ext;HFONT old=SelectObject(dc,fonts[5]);GetTextExtentPoint32W(dc,rate,(int)wcslen(rate),&ext);SelectObject(dc,old);
@@ -59,9 +60,9 @@ static void paintPanel(HDC dc){
     label(dc,info,box(42,149,378,26),0,state==OK_RATE?SUB:tint,0);
     HPEN pen=CreatePen(PS_SOLID,max(px(2),1),tint);HPEN oldPen=SelectObject(dc,pen);
     if(state==OK_RATE){
-        int step=fast?16:48;
+        int step=48-8*max(0,rateIndex(currentHz));
         MoveToEx(dc,px(306),px(138),NULL);
-        for(int x=314;x<410;x+=step){
+        for(int x=314;x+step/2<=418;x+=step){
             LineTo(dc,px(x),px(138));LineTo(dc,px(x),px(115));
             LineTo(dc,px(x+step/2),px(115));LineTo(dc,px(x+step/2),px(138));
         }
@@ -71,7 +72,6 @@ static void paintPanel(HDC dc){
     }
     SelectObject(dc,oldPen);DeleteObject(pen);
     label(dc,L"Приложения",box(24,198,256,32),2,FORE,0);
-    label(dc,L"8000 Гц",box(319,198,121,32),2,BLUE,DT_RIGHT);
     rounded(dc,box(24,238,416,126),12,CARD);
     if(!apps.count)label(dc,L"Перетащите сюда файл .exe",box(32,240,400,120),1,SUB,DT_CENTER);
     label(dc,L"Когда все приложения закрыты",box(24,413,322,35),1,SUB,0);
@@ -84,8 +84,15 @@ static void drawButton(DRAWITEMSTRUCT *d){
     WCHAR title[100];GetWindowTextW(d->hwndItem,title,COUNT(title));
     bool down=(d->itemState&ODS_SELECTED)!=0,enabled=IsWindowEnabled(d->hwndItem);
     FillRect(dc,&r,backBrush);
-    if(id==TOGGLE||id==STARTUP){
-        bool on=id==TOGGLE?!paused:startup;
+    if(id==PICK_HZ){
+        COLORREF color=enabled?BLUE:SUB;
+        rounded(dc,r,9,down?SELECTED:CARD);
+        HPEN pen=CreatePen(PS_SOLID,max(1,px(2)),color),oldPen=SelectObject(dc,pen);
+        MoveToEx(dc,px(13),px(14),NULL);LineTo(dc,px(18),px(19));LineTo(dc,px(24),px(13));
+        SelectObject(dc,oldPen);DeleteObject(pen);
+        label(dc,title,box(28,0,74,34),2,color,DT_RIGHT);
+    }else if(id==TOGGLE||id==STARTUP||id==PER_APP){
+        bool on=id==PER_APP?apps.perApp:id==TOGGLE?!paused:startup;
         label(dc,title,r,1,down?MINT:FORE,0);
         int x=416-39;
         rounded(dc,box(x,10,39,22),11,on?MINT:LINE);
@@ -108,18 +115,40 @@ static void drawRow(DRAWITEMSTRUCT *d){
     if(sel){InflateRect(&r,0,-1);rounded(dc,r,7,SELECTED);}
     RECT dot={px(11),r.top+(r.bottom-r.top-px(7))/2,px(18),0};
     dot.bottom=dot.top+px(7);rounded(dc,dot,4,running?BLUE:RGB(99,119,145));
-    RECT text=r;text.left+=px(29);text.right-=px(running?100:10);
-    label(dc,apps.names[i],text,1,sel||running?FORE:SUB,0);
-    if(running){text.left=text.right;text.right=r.right-px(10);label(dc,L"Запущено",text,0,BLUE,DT_RIGHT);}
+    RECT text=r;text.left+=px(29);text.right-=px(11);
+    if(apps.perApp){
+        WCHAR hz[16];swprintf(hz,COUNT(hz),L"%d Гц",ruleHz(&apps,i));
+        RECT value=text;value.left=value.right-px(74);
+        label(dc,hz,value,1,sel||running?BLUE:SUB,DT_RIGHT);
+        text.right-=px(82);
+    }
+    if(running){
+        RECT status=text;status.left=status.right-px(82);
+        label(dc,L"Запущено",status,0,BLUE,DT_RIGHT);text.right-=px(90);
+    }
+    label(dc,apps.rows[i].name,text,1,sel||running?FORE:SUB,0);
+}
+static int selectedRow(void){return (int)SendMessageW(appList,LB_GETCURSEL,0,0);}
+static int selectedHz(void){
+    if(!apps.perApp)return apps.sharedHz;
+    int i=selectedRow();
+    return i>=0&&i<apps.count?ruleHz(&apps,i):0;
 }
 static void optionButtons(void){
-    EnableWindow(removeBtn,SendMessageW(appList,LB_GETCURSEL,0,0)!=LB_ERR);
+    EnableWindow(removeBtn,selectedRow()!=LB_ERR);
     EnableWindow(checkBtn,!paused);
+    int hz=selectedHz();
+    WCHAR text[24]=L"— Гц";
+    if(hz)swprintf(text,COUNT(text),L"%d Гц",hz);
+    SetWindowTextW(rateBtn,text);
+    EnableWindow(rateBtn,hz!=0);
+    InvalidateRect(rateBtn,NULL,FALSE);InvalidateRect(modeBtn,NULL,FALSE);
 }
 static void fillList(int sel){
     SendMessageW(appList,WM_SETREDRAW,FALSE,0);
     SendMessageW(appList,LB_RESETCONTENT,0,0);
-    for(int i=0;i<apps.count;i++)SendMessageW(appList,LB_ADDSTRING,0,(LPARAM)apps.names[i]);
+    for(int i=0;i<apps.count;i++)SendMessageW(appList,LB_ADDSTRING,0,(LPARAM)apps.rows[i].name);
+    if(apps.perApp&&sel<0)sel=0;
     if(sel>=0&&apps.count)SendMessageW(appList,LB_SETCURSEL,min(sel,apps.count-1),0);
     SendMessageW(appList,WM_SETREDRAW,TRUE,0);
     ShowWindow(appList,apps.count?SW_SHOW:SW_HIDE);optionButtons();
@@ -130,7 +159,9 @@ static void syncPanel(void){
     DWORD_PTR v;
     if(!SendMessageTimeoutW(tray,QUERY_STATE,0,0,SMTO_ABORTIFHUNG,2000,&v))return;
     state=v&255;if(state>CONFIG_ERROR)state=CHECKING;
-    fast=(v&256)!=0;paused=(v&512)!=0;profile=(BYTE)(v>>16);
+    hasApps=(v&256)!=0;paused=(v&512)!=0;profile=(BYTE)(v>>24);
+    currentHz=(int)((v>>10)&0x3fff);
+    if(state==OK_RATE&&rateIndex(currentHz)<0)state=CHECKING;
     GetWindowTextW(tray,active,COUNT(active));
     startup=startupExists(false);
     scan(&current);optionButtons();
@@ -144,11 +175,39 @@ static void commit(int select){
     scan(&current);
     fillList(select);
 }
+static void chooseHz(int hz){
+    int row=selectedRow();
+    if(rateIndex(hz)<0||!selectedHz()||selectedHz()==hz)return;
+    if(apps.perApp)apps.rows[row].hz=hz;
+    else apps.sharedHz=hz;
+    commit(row);
+}
+static HMENU rateMenu(void){
+    HMENU menu=CreatePopupMenu();
+    if(!menu)return NULL;
+    for(int i=0;i<(int)COUNT(rates);i++){
+        WCHAR text[24];
+        swprintf(text,COUNT(text),L"%d Гц",rates[i].hz);
+        AppendMenuW(menu,MF_STRING,i+1,text);
+    }
+    int index=rateIndex(selectedHz());
+    if(index>=0)CheckMenuRadioItem(menu,1,COUNT(rates),index+1,MF_BYCOMMAND);
+    return menu;
+}
+static void pickHz(void){
+    if(!selectedHz())return;
+    HMENU menu=rateMenu();
+    if(!menu)return;
+    RECT r;GetWindowRect(rateBtn,&r);
+    int id=TrackPopupMenu(menu,TPM_RETURNCMD|TPM_RIGHTALIGN,r.right,r.bottom+px(3),0,panel,NULL);
+    DestroyMenu(menu);
+    if(id>0&&id<=(int)COUNT(rates))chooseHz(rates[id-1].hz);
+}
 static void removeApp(void){
     int i=(int)SendMessageW(appList,LB_GETCURSEL,0,0);
     if(i<0||i>=apps.count)return;
     apps.count--;
-    if(i<apps.count)memmove(apps.names+i,apps.names+i+1,(apps.count-i)*sizeof(apps.names[0]));
+    if(i<apps.count)memmove(apps.rows+i,apps.rows+i+1,(apps.count-i)*sizeof(apps.rows[0]));
     commit(i);
 }
 static void addName(PCWSTR name){
@@ -160,7 +219,7 @@ static void addName(PCWSTR name){
 static void addFile(void){
     WCHAR path[8192]={0};
     OPENFILENAMEW dialog={.lStructSize=sizeof(dialog),.hwndOwner=panel,.lpstrFile=path,.nMaxFile=COUNT(path),
-        .lpstrTitle=L"Добавить приложение для 8000 Гц",.lpstrFilter=L"Приложения (*.exe)\0*.exe\0",
+        .lpstrTitle=L"Добавить приложение",.lpstrFilter=L"Приложения (*.exe)\0*.exe\0",
         .Flags=OFN_EXPLORER|OFN_NOCHANGEDIR|OFN_FILEMUSTEXIST|OFN_PATHMUSTEXIST|OFN_HIDEREADONLY};
     HMODULE dll=LoadLibraryExW(L"comdlg32.dll",NULL,LOAD_LIBRARY_SEARCH_SYSTEM32);
     typedef BOOL (WINAPI *PickFn)(LPOPENFILENAMEW);
@@ -190,7 +249,7 @@ static BOOL CALLBACK visibleWindow(HWND w,LPARAM lp){
     if(pid&&pid!=GetCurrentProcessId())visiblePids[pidCount++]=pid;
     return pidCount<(int)COUNT(visiblePids);
 }
-static int compareNames(const void *a,const void *b){return _wcsicmp(a,b);}
+static int compareNames(const void *a,const void *b){return _wcsicmp(((const Rule*)a)->name,((const Rule*)b)->name);}
 static void runningApps(void){
     pidCount=0;opened.count=0;EnumWindows(visibleWindow,0);
     HANDLE snapshot=CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS,0);
@@ -204,16 +263,16 @@ static void runningApps(void){
     }while(Process32NextW(snapshot,&e));
     CloseHandle(snapshot);
     if(!opened.count){warn(L"Нет новых приложений с открытыми окнами. Выберите файл .exe.");return;}
-    qsort(opened.names,opened.count,sizeof(opened.names[0]),compareNames);
+    qsort(opened.rows,opened.count,sizeof(opened.rows[0]),compareNames);
     HMENU menu=CreatePopupMenu();
     for(int i=0;i<opened.count;i++){
         WCHAR shown[530];int j=0;
-        for(PCWSTR p=opened.names[i];*p;p++){shown[j++]=*p;if(*p=='&')shown[j++]='&';}
+        for(PCWSTR p=opened.rows[i].name;*p;p++){shown[j++]=*p;if(*p=='&')shown[j++]='&';}
         shown[j]=0;AppendMenuW(menu,MF_STRING,i+1,shown);
     }
     RECT r;GetWindowRect(GetDlgItem(panel,RUNNING),&r);
     int id=TrackPopupMenu(menu,TPM_RETURNCMD,r.left,r.bottom,0,panel,NULL);
-    DestroyMenu(menu);if(id>0&&id<=opened.count)addName(opened.names[id-1]);
+    DestroyMenu(menu);if(id>0&&id<=opened.count)addName(opened.rows[id-1].name);
 }
 static HWND button(int id,PCWSTR name,int x,int y,int w,int h){
     HWND b=CreateWindowExW(0,L"BUTTON",name,WS_CHILD|WS_TABSTOP|WS_VISIBLE|BS_OWNERDRAW,
@@ -240,6 +299,8 @@ static LRESULT CALLBACK panelProc(HWND w,UINT msg,WPARAM wp,LPARAM lp){
         case ADD:addFile();break;
         case RUNNING:runningApps();break;
         case REMOVE:removeApp();break;
+        case PER_APP:setPerApp(&apps,!apps.perApp);commit(selectedRow());break;
+        case PICK_HZ:pickHz();break;
         case HIDE:case IDCANCEL:DestroyWindow(w);break;
         case CHECK_NOW:case TOGGLE:case STARTUP:PostMessageW(tray,LOWORD(wp),0,0);break;
         case LIST_ID:optionButtons();break;
@@ -271,10 +332,12 @@ static bool createPanel(void){
     button(ADD,L"+ Добавить .exe",24,374,143,36);
     button(RUNNING,L"Из открытых ▾",175,374,151,36);
     removeBtn=button(REMOVE,L"Удалить",334,374,106,36);
-    button(TOGGLE,L"Автопереключение",24,461,416,42);
-    button(STARTUP,L"Запускать при входе в Windows",24,503,416,42);
-    checkBtn=button(CHECK_NOW,L"Проверить",24,545,174,40);
-    button(HIDE,L"Скрыть в трей",210,545,230,40);
+    rateBtn=button(PICK_HZ,L"",326,197,114,34);
+    modeBtn=button(PER_APP,L"Частота по приложениям",24,461,416,42);
+    button(TOGGLE,L"Автопереключение",24,503,416,42);
+    button(STARTUP,L"Запускать при входе в Windows",24,545,416,42);
+    checkBtn=button(CHECK_NOW,L"Проверить",24,587,174,40);
+    button(HIDE,L"Скрыть в трей",210,587,230,40);
     DragAcceptFiles(panel,TRUE);
     loadList(&apps);fillList(-1);syncPanel();
 #ifndef TEST_BUILD

@@ -28,7 +28,8 @@ static HWND tray, panel;
 static UINT taskbar;
 static PCWSTR runKey=L"Software\\Microsoft\\Windows\\CurrentVersion\\Run";
 static int state=CHECKING;
-static bool paused,configOK,fast;
+static bool paused,configOK,hasApps;
+static int currentHz=DESKTOP_HZ;
 static BYTE profile;
 static WCHAR active[256]=L"Рабочий стол";
 static NOTIFYICONDATAW nid={.cbSize=sizeof(nid)};
@@ -60,7 +61,7 @@ static void writeStatus(void){
     WCHAR file[1060],line[600],note[120];
     swprintf(file,COUNT(file),L"%ls\\status.txt",configDir);
     SYSTEMTIME t;GetLocalTime(&t);
-    if(state==OK_RATE)swprintf(note,COUNT(note),L"%u Гц | Профиль %u | %ls",fast?8000:500,(int)profile,messages[state]);
+    if(state==OK_RATE)swprintf(note,COUNT(note),L"%d Гц | Профиль %u | %ls",currentHz,(int)profile,messages[state]);
     else swprintf(note,COUNT(note),L"— | %ls",messages[state]);
     swprintf(line,COUNT(line),L"%04u-%02u-%02uT%02u:%02u:%02u | %ls | %ls",
         t.wYear,t.wMonth,t.wDay,t.wHour,t.wMinute,t.wSecond,paused?L"Пауза":active,note);
@@ -75,8 +76,8 @@ static void publish(bool add){
     SetWindowTextW(tray,active);
     nid.hWnd=tray;nid.uID=1;nid.uCallbackMessage=TRAY_ICON;
     nid.uFlags=NIF_ICON|NIF_TIP|NIF_MESSAGE;
-    nid.hIcon=icons[paused?3:state!=OK_RATE?2:fast?1:0];
-    if(state==OK_RATE)swprintf(nid.szTip,COUNT(nid.szTip),L"Maya Switch · %.85ls · %u Гц",active,fast?8000:500);
+    nid.hIcon=icons[paused?3:state!=OK_RATE?2:hasApps?1:0];
+    if(state==OK_RATE)swprintf(nid.szTip,COUNT(nid.szTip),L"Maya Switch · %.85ls · %d Гц",active,currentHz);
     else swprintf(nid.szTip,COUNT(nid.szTip),L"Maya Switch · %ls",messages[state]);
     if(!Shell_NotifyIconW(add?NIM_ADD:NIM_MODIFY,&nid)&&!add)Shell_NotifyIconW(NIM_ADD,&nid);
     HWND w=FindWindowW(PANELCLASS,NULL);
@@ -99,21 +100,23 @@ static void tick(bool force){
     else{
         Match match;
         if(!scan(&match)){state=SCAN_ERROR;next=0;}
-        else if(fast&&!match.total&&!force&&!grace){
+        else if(hasApps&&!match.total&&!force&&!grace){
             grace=true;period=480;
         }else{
             grace=false;
-            bool switching=fast!=(match.total>0);
-            fast=match.total>0;
-            changed=wcscmp(active,match.description)!=0;
+            int requested=targetHz(&match);
+            bool switching=currentHz!=requested;
+            changed=switching||hasApps!=(match.total>0)||wcscmp(active,match.description)!=0;
+            hasApps=match.total>0;
+            currentHz=requested;
             if(changed)wcscpy(active,match.description);
-            if(!fast&&idle>60000)period=4000;
+            if(!hasApps&&idle>60000)period=4000;
             if(basicDisabled)period=max(period,2400);
             if(force||switching||(now>=next&&(idle<10000||state==SCAN_ERROR))){
 #ifdef TEST_BUILD
                 state=OK_RATE;profile=1;
 #else
-                state=applyRate(fast?8000:500,&profile);
+                state=applyRate(currentHz,&profile);
 #endif
                 if(state==OK_RATE){next=now+60000;failures=0;}
                 else{
@@ -172,7 +175,8 @@ static LRESULT CALLBACK trayProc(HWND w,UINT msg,WPARAM wp,LPARAM lp){
         if(!startupExists(true))MessageBoxW(FindWindowW(PANELCLASS,NULL),L"Не удалось изменить автозапуск.",TITLE,MB_ICONWARNING);
         if(FindWindowW(PANELCLASS,NULL))PostMessageW(FindWindowW(PANELCLASS,NULL),CHANGED,0,0);
         return 0;
-    case QUERY_STATE:return state|(fast<<8)|(paused<<9)|(profile<<16);
+    // Keep the entire cross-process reply within 32 bits.
+    case QUERY_STATE:return state|(hasApps<<8)|(paused<<9)|(currentHz<<10)|(profile<<24);
     case EXIT_APP:case WM_CLOSE:DestroyWindow(w);return 0;
     case WM_DESTROY:{
         KillTimer(w,1);KillTimer(w,2);

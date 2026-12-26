@@ -59,26 +59,27 @@ static bool exchange(HANDLE h,BYTE group,BYTE command,BYTE profile,BYTE rate,BYT
     }
     return false;
 }
+static int decodeHz(BYTE code){
+    if(code==16)return 1000;
+    for(size_t i=0;i<COUNT(rates);i++)if(rates[i].code==code)return rates[i].hz;
+    return 0;
+}
 static int readRate(HANDLE h,BYTE *profile,int *rate){
     BYTE r[65];
     if(!exchange(h,0,0x85,0,0,r))return SLEEPING;
     BYTE p=r[7];
     if(p<1||p>3)return BAD_PROFILE;
     if(!exchange(h,1,0x80,p,0,r))return SLEEPING;
-    switch(r[8]){
-        case 2:*rate=500;break;
-        case 1:case 16:*rate=1000;break;
-        case 32:*rate=2000;break;
-        case 64:*rate=4000;break;
-        case 128:*rate=8000;break;
-        default:return BAD_RATE;
-    }
+    *rate=decodeHz(r[8]);
+    if(!*rate)return BAD_RATE;
     *profile=p;
     return OK_RATE;
 }
 static int applyRate(int target,BYTE *profile){
     static ULONGLONG retryAfter;
     static int attempted;
+    int index=rateIndex(target);
+    if(index<0)return BAD_RATE;
     HANDLE h=INVALID_HANDLE_VALUE;
     int state=connectReceiver(&h);
     if(state!=OK_RATE)return state;
@@ -86,12 +87,12 @@ static int applyRate(int target,BYTE *profile){
     state=readRate(h,profile,&hz);
     if(state==OK_RATE&&hz!=target){
         Match check;
-        if(!scan(&check)||(check.total?8000:500)!=target||
+        if(!scan(&check)||targetHz(&check)!=target||
           (target==attempted&&GetTickCount64()<retryAfter))state=RETRY;
         else{
             BYTE old=*profile,answer[65];
             attempted=target;retryAfter=GetTickCount64()+15000;
-            exchange(h,1,0,old,target==500?2:128,answer);
+            exchange(h,1,0,old,rates[index].code,answer);
             Sleep(210);
             state=readRate(h,profile,&hz);
             if(state==OK_RATE&&(*profile!=old||hz!=target))state=RETRY;
