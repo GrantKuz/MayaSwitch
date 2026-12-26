@@ -1,6 +1,6 @@
 # Maya Switch
 
-**[Скачать для Windows x64 (RU)](https://github.com/GrantKuz/MayaSwitch/releases/download/v2.2.0-ru/MayaSwitch.exe)** · [Все релизы](https://github.com/GrantKuz/MayaSwitch/releases) · [English](../README.md)
+**[Скачать для Windows x64 (RU)](https://github.com/GrantKuz/MayaSwitch/releases/download/v2.3.0-ru/MayaSwitch.exe)** · [Все релизы](https://github.com/GrantKuz/MayaSwitch/releases) · [English](../README.md)
 
 Maya Switch автоматически меняет частоту опроса беспроводной мыши **LAMZU Maya X**. Выберите общую частоту для всех приложений или назначьте каждому свою. По умолчанию действует **8000 Гц**. После закрытия последнего приложения частота возвращается к **500 Гц**.
 
@@ -8,8 +8,8 @@ Maya Switch автоматически меняет частоту опроса 
 
 | Windows x64 | Скачать | Описание релиза |
 | --- | --- | --- |
-| Русский | [MayaSwitch.exe (RU)](https://github.com/GrantKuz/MayaSwitch/releases/download/v2.2.0-ru/MayaSwitch.exe) | [2.2.0 RU](https://github.com/GrantKuz/MayaSwitch/releases/tag/v2.2.0-ru) |
-| Английский | [MayaSwitch.exe (EN)](https://github.com/GrantKuz/MayaSwitch/releases/download/v2.2.0-en/MayaSwitch.exe) | [2.2.0 EN](https://github.com/GrantKuz/MayaSwitch/releases/tag/v2.2.0-en) |
+| Русский | [MayaSwitch.exe (RU)](https://github.com/GrantKuz/MayaSwitch/releases/download/v2.3.0-ru/MayaSwitch.exe) | [2.3.0 RU](https://github.com/GrantKuz/MayaSwitch/releases/tag/v2.3.0-ru) |
+| Английский | [MayaSwitch.exe (EN)](https://github.com/GrantKuz/MayaSwitch/releases/download/v2.3.0-en/MayaSwitch.exe) | [2.3.0 EN](https://github.com/GrantKuz/MayaSwitch/releases/tag/v2.3.0-en) |
 
 Обе версии поддерживают одинаковые функции и используют общие настройки. Скачайте одну из них. Чтобы обновить программу или сменить язык, нажмите правой кнопкой на значок в трее, выберите **Выход** (**Exit** в английской версии), замените `MayaSwitch.exe` в той же папке и запустите его снова. При сохранении пути автозапуск продолжит работать. Язык системного окна выбора файлов и стандартных кнопок зависит от Windows.
 

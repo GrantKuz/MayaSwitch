@@ -1,6 +1,6 @@
 # Maya Switch
 
-**[Download for Windows x64 (EN)](https://github.com/GrantKuz/MayaSwitch/releases/download/v2.2.0-en/MayaSwitch.exe)** · [All releases](https://github.com/GrantKuz/MayaSwitch/releases) · [Русский](docs/russian.md)
+**[Download for Windows x64 (EN)](https://github.com/GrantKuz/MayaSwitch/releases/download/v2.3.0-en/MayaSwitch.exe)** · [All releases](https://github.com/GrantKuz/MayaSwitch/releases) · [Русский](docs/russian.md)
 
 Maya Switch automatically changes the polling rate of your wireless **LAMZU Maya X** when you launch a game or app. It defaults to **8000 Hz** while a listed app is running and returns to **500 Hz** when the last one closes.
 
@@ -8,8 +8,8 @@ Maya Switch automatically changes the polling rate of your wireless **LAMZU Maya
 
 | Windows x64 | Download | Release notes |
 | --- | --- | --- |
-| English | [MayaSwitch.exe (EN)](https://github.com/GrantKuz/MayaSwitch/releases/download/v2.2.0-en/MayaSwitch.exe) | [2.2.0 EN](https://github.com/GrantKuz/MayaSwitch/releases/tag/v2.2.0-en) |
-| Russian | [MayaSwitch.exe (RU)](https://github.com/GrantKuz/MayaSwitch/releases/download/v2.2.0-ru/MayaSwitch.exe) | [2.2.0 RU](https://github.com/GrantKuz/MayaSwitch/releases/tag/v2.2.0-ru) |
+| English | [MayaSwitch.exe (EN)](https://github.com/GrantKuz/MayaSwitch/releases/download/v2.3.0-en/MayaSwitch.exe) | [2.3.0 EN](https://github.com/GrantKuz/MayaSwitch/releases/tag/v2.3.0-en) |
+| Russian | [MayaSwitch.exe (RU)](https://github.com/GrantKuz/MayaSwitch/releases/download/v2.3.0-ru/MayaSwitch.exe) | [2.3.0 RU](https://github.com/GrantKuz/MayaSwitch/releases/tag/v2.3.0-ru) |
 
 Both editions have the same features and share your rules. Download just one. To upgrade or change languages, right-click the tray icon, choose **Exit** (**Выход** in Russian), replace `MayaSwitch.exe` in the same folder and start it again. Keeping the same path preserves your startup setting. Windows supplies the system file picker and standard dialog buttons.
 
