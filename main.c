@@ -11,6 +11,7 @@
 #include <wchar.h>
 #include <dwmapi.h>
 #define COUNT(a) (sizeof(a)/sizeof((a)[0]))
+#include "language.h"
 #include "apps.h"
 #include "device.h"
 
@@ -31,7 +32,7 @@ static int state=CHECKING;
 static bool paused,configOK,hasApps;
 static int currentHz=DESKTOP_HZ;
 static BYTE profile;
-static WCHAR active[256]=L"Рабочий стол";
+static WCHAR active[256]=UI_DESKTOP;
 static NOTIFYICONDATAW nid={.cbSize=sizeof(nid)};
 static HICON icons[4];
 static bool startupExists(bool change){
@@ -61,10 +62,10 @@ static void writeStatus(void){
     WCHAR file[1060],line[600],note[120];
     swprintf(file,COUNT(file),L"%ls\\status.txt",configDir);
     SYSTEMTIME t;GetLocalTime(&t);
-    if(state==OK_RATE)swprintf(note,COUNT(note),L"%d Гц | Профиль %u | %ls",currentHz,(int)profile,messages[state]);
+    if(state==OK_RATE)swprintf(note,COUNT(note),UI_STATUS,currentHz,(int)profile,messages[state]);
     else swprintf(note,COUNT(note),L"— | %ls",messages[state]);
     swprintf(line,COUNT(line),L"%04u-%02u-%02uT%02u:%02u:%02u | %ls | %ls",
-        t.wYear,t.wMonth,t.wDay,t.wHour,t.wMinute,t.wSecond,paused?L"Пауза":active,note);
+        t.wYear,t.wMonth,t.wDay,t.wHour,t.wMinute,t.wSecond,paused?UI_PAUSE:active,note);
     char bytes[2400];
     int n=WideCharToMultiByte(CP_UTF8,0,line,-1,bytes,sizeof(bytes),NULL,NULL);
     if(n<=1)return;
@@ -77,7 +78,7 @@ static void publish(bool add){
     nid.hWnd=tray;nid.uID=1;nid.uCallbackMessage=TRAY_ICON;
     nid.uFlags=NIF_ICON|NIF_TIP|NIF_MESSAGE;
     nid.hIcon=icons[paused?3:state!=OK_RATE?2:hasApps?1:0];
-    if(state==OK_RATE)swprintf(nid.szTip,COUNT(nid.szTip),L"Maya Switch · %.85ls · %d Гц",active,currentHz);
+    if(state==OK_RATE)swprintf(nid.szTip,COUNT(nid.szTip),UI_TIP,active,currentHz);
     else swprintf(nid.szTip,COUNT(nid.szTip),L"Maya Switch · %ls",messages[state]);
     if(!Shell_NotifyIconW(add?NIM_ADD:NIM_MODIFY,&nid)&&!add)Shell_NotifyIconW(NIM_ADD,&nid);
     HWND w=FindWindowW(PANELCLASS,NULL);
@@ -136,13 +137,13 @@ static void tick(bool force){
 }
 static void trayMenu(void){
     HMENU menu=CreatePopupMenu();
-    AppendMenuW(menu,MF_STRING,OPEN,L"Настройки и приложения");
-    AppendMenuW(menu,MF_STRING|(paused?MF_GRAYED:0),CHECK_NOW,L"Проверить частоту");
+    AppendMenuW(menu,MF_STRING,OPEN,UI_SETTINGS);
+    AppendMenuW(menu,MF_STRING|(paused?MF_GRAYED:0),CHECK_NOW,UI_CHECK_RATE);
     AppendMenuW(menu,MF_SEPARATOR,0,NULL);
-    AppendMenuW(menu,MF_STRING|(!paused?MF_CHECKED:0),TOGGLE,L"Автопереключение");
-    AppendMenuW(menu,MF_STRING|(startupExists(false)?MF_CHECKED:0),STARTUP,L"Запускать при входе в Windows");
+    AppendMenuW(menu,MF_STRING|(!paused?MF_CHECKED:0),TOGGLE,UI_AUTOMATIC);
+    AppendMenuW(menu,MF_STRING|(startupExists(false)?MF_CHECKED:0),STARTUP,UI_STARTUP);
     AppendMenuW(menu,MF_SEPARATOR,0,NULL);
-    AppendMenuW(menu,MF_STRING,EXIT_APP,L"Выход");
+    AppendMenuW(menu,MF_STRING,EXIT_APP,UI_EXIT);
     SetMenuDefaultItem(menu,OPEN,FALSE);
     POINT p;GetCursorPos(&p);SetForegroundWindow(tray);
     int id=TrackPopupMenu(menu,TPM_RETURNCMD|TPM_RIGHTBUTTON,p.x,p.y,0,tray,NULL);
@@ -172,7 +173,7 @@ static LRESULT CALLBACK trayProc(HWND w,UINT msg,WPARAM wp,LPARAM lp){
     case TOGGLE:paused=!paused;tick(true);return 0;
     case CHECK_NOW:if(!paused)tick(true);return 0;
     case STARTUP:
-        if(!startupExists(true))MessageBoxW(FindWindowW(PANELCLASS,NULL),L"Не удалось изменить автозапуск.",TITLE,MB_ICONWARNING);
+        if(!startupExists(true))MessageBoxW(FindWindowW(PANELCLASS,NULL),UI_STARTUP_ERROR,TITLE,MB_ICONWARNING);
         if(FindWindowW(PANELCLASS,NULL))PostMessageW(FindWindowW(PANELCLASS,NULL),CHANGED,0,0);
         return 0;
     // Keep the entire cross-process reply within 32 bits.

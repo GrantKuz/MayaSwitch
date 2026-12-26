@@ -34,7 +34,7 @@ static void selectRule(int i){
 }
 static bool menuMatches(int hz){
     WCHAR title[24],expected[24];GetWindowTextW(rateBtn,title,COUNT(title));
-    swprintf(expected,COUNT(expected),L"%d Гц",hz);
+    swprintf(expected,COUNT(expected),UI_RATE_FMT,hz);
     HMENU menu=rateMenu();
     bool ok=menu&&GetMenuItemCount(menu)==5&&same(title,expected);
     for(int i=0;ok&&i<5;i++){
@@ -52,7 +52,7 @@ int WINAPI wWinMain(HINSTANCE h,HINSTANCE prev,PWSTR args,int show){
     swprintf(legacyFile,COUNT(legacyFile),L"%ls\\test-%lu.txt",configDir,GetCurrentProcessId());
     WNDCLASSW tc={.hInstance=h,.lpszClassName=TRAYCLASS,.lpfnWndProc=trayProc},pc={.hInstance=h,.lpszClassName=PANELCLASS,.lpfnWndProc=panelProc};
     VERIFY(RegisterClassW(&tc)&&RegisterClassW(&pc));
-    tray=CreateWindowExW(0,TRAYCLASS,L"Рабочий стол",WS_POPUP,0,0,0,0,NULL,NULL,h,NULL);
+    tray=CreateWindowExW(0,TRAYCLASS,UI_DESKTOP,WS_POPUP,0,0,0,0,NULL,NULL,h,NULL);
     VERIFY(tray!=NULL);
     VERIFY((configOK=loadList(&apps))&&apps.count==2);
     VERIFY(insertName(&apps,L"CS2.exe")==0&&insertName(&apps,L"VALORANT-Win64-Shipping.exe")==0);
@@ -71,6 +71,15 @@ int WINAPI wWinMain(HINSTANCE h,HINSTANCE prev,PWSTR args,int show){
     VERIFY(scan(&m));fprintf(f,"basic scan supported: %s\n",basicDisabled?"no":"yes");
     state=OK_RATE;profile=1;VERIFY(createPanel());
     VERIFY(SendMessageW(appList,LB_GETCOUNT,0,0)==2&&menuMatches(8000));
+    WCHAR mode[100],rateLabel[24];
+    GetWindowTextW(modeBtn,mode,COUNT(mode));GetWindowTextW(rateBtn,rateLabel,COUNT(rateLabel));
+#ifdef MAYA_RU
+    VERIFY(same(mode,L"Частота по приложениям")&&same(rateLabel,L"8000 Гц"));
+    VERIFY(same(messages[OK_RATE],L"Частота подтверждена")&&same(UI_EXIT,L"Выход"));
+#else
+    VERIFY(same(mode,L"Per-app rates")&&same(rateLabel,L"8000 Hz"));
+    VERIFY(same(messages[OK_RATE],L"Polling rate confirmed")&&same(UI_EXIT,L"Exit"));
+#endif
     image(L"initial.bmp");
     chooseHz(2000);selectRule(1);
     VERIFY(menuMatches(2000)&&ruleHz(&apps,0)==2000&&ruleHz(&apps,1)==2000);

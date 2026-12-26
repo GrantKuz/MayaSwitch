@@ -14,3 +14,5 @@ apps.txt
 status.txt
 .vscode/
 .idea/
+bin/
+rules.tsv

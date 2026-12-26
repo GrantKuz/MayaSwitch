@@ -5,12 +5,12 @@
 enum Result { CHECKING, OK_RATE, SLEEPING, UNPLUGGED, INVALID_RX, DENIED, RETRY,
               BAD_PROFILE, BAD_RATE, STOPPED, SCAN_ERROR, CONFIG_ERROR };
 static const WCHAR *messages[]={
-    L"Проверка частоты…", L"Частота подтверждена", L"Подвигайте мышью для пробуждения",
-    L"Подключите приёмник Maya X 8K", L"Проверьте приёмник Maya X 8K",
-    L"Нет доступа к приёмнику Maya X", L"Смена частоты не подтверждена",
-    L"Не удалось прочитать профиль", L"Неизвестный ответ о частоте",
-    L"Автопереключение приостановлено", L"Не удалось проверить список процессов",
-    L"Не удалось прочитать список приложений"
+    UI_CHECKING, UI_CONFIRMED, UI_WAKE,
+    UI_CONNECT, UI_CHECK_RECEIVER,
+    UI_NO_ACCESS, UI_NOT_CONFIRMED,
+    UI_PROFILE_ERROR, UI_RATE_ERROR,
+    UI_PAUSED, UI_SCAN_ERROR,
+    UI_LIST_ERROR
 };
 static int connectReceiver(HANDLE *out){
     GUID hid;HidD_GetHidGuid(&hid);

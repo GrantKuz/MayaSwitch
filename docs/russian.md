@@ -1,10 +1,19 @@
 # Maya Switch
 
-**[Скачать MayaSwitch.exe для Windows x64](https://github.com/GrantKuz/MayaSwitch/releases/latest/download/MayaSwitch.exe)** · [Все релизы](https://github.com/GrantKuz/MayaSwitch/releases) · [English](../README.md)
+**[Скачать для Windows x64 (RU)](https://github.com/GrantKuz/MayaSwitch/releases/download/v2.2.0-ru/MayaSwitch.exe)** · [Все релизы](https://github.com/GrantKuz/MayaSwitch/releases) · [English](../README.md)
 
 Maya Switch автоматически меняет частоту опроса беспроводной мыши **LAMZU Maya X**. Выберите общую частоту для всех приложений или назначьте каждому свою. По умолчанию действует **8000 Гц**. После закрытия последнего приложения частота возвращается к **500 Гц**.
 
-<img src="settings.png" alt="Окно Maya Switch в тестовом режиме с правилами для CS2 и VALORANT" width="418">
+## Выбор языка
+
+| Windows x64 | Скачать | Описание релиза |
+| --- | --- | --- |
+| Русский | [MayaSwitch.exe (RU)](https://github.com/GrantKuz/MayaSwitch/releases/download/v2.2.0-ru/MayaSwitch.exe) | [2.2.0 RU](https://github.com/GrantKuz/MayaSwitch/releases/tag/v2.2.0-ru) |
+| Английский | [MayaSwitch.exe (EN)](https://github.com/GrantKuz/MayaSwitch/releases/download/v2.2.0-en/MayaSwitch.exe) | [2.2.0 EN](https://github.com/GrantKuz/MayaSwitch/releases/tag/v2.2.0-en) |
+
+Обе версии поддерживают одинаковые функции и используют общие настройки. Скачайте одну из них. Чтобы обновить программу или сменить язык, нажмите правой кнопкой на значок в трее, выберите **Выход** (**Exit** в английской версии), замените `MayaSwitch.exe` в той же папке и запустите его снова. При сохранении пути автозапуск продолжит работать. Язык системного окна выбора файлов и стандартных кнопок зависит от Windows.
+
+<img src="settings-ru.png" alt="Окно Maya Switch в тестовом режиме с правилами для CS2 и VALORANT" width="418">
 
 ## Быстрый старт
 
@@ -65,19 +74,19 @@ Maya Switch автоматически меняет частоту опроса 
 Проект написан на C для Windows x64. Проверенная версия компилятора — Zig 0.13.0. Запустите PowerShell в корне репозитория.
 
 ```powershell
-.\Build.ps1
+.\Build.ps1 -Language RU
 ```
 
-Если Zig отсутствует в PATH, передайте путь к компилятору через `-Zig`. Сборка создаст `MayaSwitch.exe` в корне проекта. Запускайте сборку в отдельной копии проекта, если уже используете EXE из этой папки.
+Если Zig отсутствует в PATH, передайте путь к компилятору через `-Zig`. Для русской версии укажите `-Language RU`. Без параметра собирается английская версия. Результаты находятся в `bin\RU\MayaSwitch.exe` и `bin\EN\MayaSwitch.exe`.
 
 Для проверки списка приложений и отрисовки без доступа к мыши выполните следующие команды.
 
 ```powershell
-.\Build.ps1 -Source test.c -Target Tests
-Start-Process -FilePath .\Tests.exe -Wait
+.\Build.ps1 -Language RU -Source test.c -Target Tests
+Start-Process -FilePath .\bin\RU\Tests.exe -Wait
 Get-Content .\tests.log
 ```
 
-Тест создаёт `tests.log`, `initial.bmp`, `individual.bmp` и `list.bmp`. Изображение выше получено из тестового окна. Список процессов читается через [NtQuerySystemInformation](https://learn.microsoft.com/en-us/windows/win32/api/winternl/nf-winternl-ntquerysysteminformation) с резервным вариантом через `CreateToolhelp32Snapshot`.
+Для проверки английской версии замените `RU` на `EN` в команде сборки и в пути к тесту. Тест создаёт `tests.log`, `initial.bmp`, `individual.bmp` и `list.bmp`. Изображение выше получено из тестового окна. Список процессов читается через [NtQuerySystemInformation](https://learn.microsoft.com/en-us/windows/win32/api/winternl/nf-winternl-ntquerysysteminformation) с резервным вариантом через `CreateToolhelp32Snapshot`.
 
 Maya Switch — независимый проект. Он не связан с производителем LAMZU.

@@ -247,7 +247,7 @@ static bool scan(Match *m){
         CloseHandle(h);
         if(!ok)return false;
     }
-    if(!m->total)wcscpy(m->description,L"Рабочий стол");
+    if(!m->total)wcscpy(m->description,UI_DESKTOP);
     for(int i=0;i<apps.count;i++){
         if(!m->active[i])continue;
         WCHAR name[260];wcscpy(name,apps.rows[i].name);
@@ -257,7 +257,7 @@ static bool scan(Match *m){
         if(*m->description)wcscat(m->description,L" + ");
         wcscat(m->description,name);
         if(m->total>3){
-            swprintf(m->description+wcslen(m->description),80,L" + ещё %d",m->total-1);break;
+            swprintf(m->description+wcslen(m->description),80,UI_MORE,m->total-1);break;
         }
     }
     return true;

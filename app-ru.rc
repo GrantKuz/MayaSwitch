@@ -1,0 +1,2 @@
+#define MAYA_RU 1
+#include "app.rc"

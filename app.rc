@@ -3,25 +3,36 @@
 3 ICON "wait.ico"
 4 ICON "pause.ico"
 1 24 "MayaSwitch.manifest"
+#ifdef MAYA_RU
+LANGUAGE 25,1
+#define VERSION_BLOCK "041904b0"
+#define PRODUCT_LABEL "Maya Switch (RU)"
+#define LANG_ID 0x0419
+#else
+LANGUAGE 9,1
+#define VERSION_BLOCK "040904b0"
+#define PRODUCT_LABEL "Maya Switch (EN)"
+#define LANG_ID 0x0409
+#endif
 1 VERSIONINFO
-FILEVERSION 2,1,0,0
-PRODUCTVERSION 2,1,0,0
+FILEVERSION 2,2,0,0
+PRODUCTVERSION 2,2,0,0
 FILEOS 0x40004
 FILETYPE 1
 BEGIN
  BLOCK "StringFileInfo"
  BEGIN
-  BLOCK "040904b0"
+  BLOCK VERSION_BLOCK
   BEGIN
-   VALUE "FileDescription","Maya Switch"
-   VALUE "FileVersion","2.1.0.0"
+   VALUE "FileDescription",PRODUCT_LABEL
+   VALUE "FileVersion","2.2.0.0"
    VALUE "ProductName","Maya Switch"
-   VALUE "ProductVersion","2.1.0.0"
+   VALUE "ProductVersion","2.2.0.0"
    VALUE "OriginalFilename","MayaSwitch.exe"
   END
  END
  BLOCK "VarFileInfo"
  BEGIN
-  VALUE "Translation",0x0409,1200
+  VALUE "Translation",LANG_ID,1200
  END
 END
